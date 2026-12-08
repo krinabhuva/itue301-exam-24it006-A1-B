@@ -44,7 +44,7 @@ cd frontend
 npm install
 ```
 
-Copy `backend/.env.example` to `backend/.env` and update the values for your local environment. Change the sample JWT secret and doctor seed password. Keep real secrets in `.env`; do not commit that file.
+Copy `backend/.env.example` to `backend/.env` and update the values for your local environment, including the JWT secret and patient/doctor seed passwords. Keep real secrets in `.env`; do not commit that file.
 
 Start the backend in development mode:
 
@@ -53,14 +53,20 @@ cd backend
 npm run dev
 ```
 
-Seed the sample doctors and doctor login account:
+Seed the sample doctors, patient account, and doctor login account:
 
 ```bash
 cd backend
 npm run seed
 ```
 
-The seed doctor account uses `doctor@medislot.test` and the password configured as `SEED_DOCTOR_PASSWORD` in `backend/.env`.
+The sample patient and doctor credentials are printed by the seed script in the local terminal. Passwords are configured with `SEED_PATIENT_PASSWORD` and `SEED_DOCTOR_PASSWORD` in `backend/.env`.
+
+## Doctor list cache
+
+`GET /api/v1/doctors` uses the shared `node-cache` instance in `backend/config/cache.js` with a 60-second TTL and the `doctors:all` key. A cache miss queries MongoDB and returns `X-Cache: MISS`; a cached result returns `X-Cache: HIT`. A successful doctor availability update removes the cached list.
+
+Verified against the local API: consecutive doctor-list requests returned `MISS`, then `HIT`. After an availability update, the next request returned `MISS` and the following request returned `HIT`.
 
 Start the Vite development server in another terminal:
 

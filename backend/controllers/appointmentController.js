@@ -77,7 +77,12 @@ async function createAppointment(req, res, next) {
       }
     }
 
-    appointmentEvents.emit('appointment-booked', appointment);
+    appointmentEvents.emit('appointment-booked', {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: doctor.name,
+      date: appointment.date,
+      timeSlot: appointment.timeSlot,
+    });
 
     return res.status(201).json({
       success: true,

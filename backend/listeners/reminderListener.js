@@ -2,6 +2,29 @@ const appointmentEvents = require('../events/appointmentEvents');
 
 let listenerLoaded = false;
 
+function wait(milliseconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+async function handleReminder(appointment) {
+  try {
+    const appointmentDate = new Date(appointment.date).toISOString().slice(0, 10);
+    console.log(
+      `[REMINDER] start timestamp=${new Date().toISOString()} appointmentNo=${appointment.appointmentNo} doctorName=${appointment.doctorName} date=${appointmentDate} timeSlot=${appointment.timeSlot}`,
+    );
+
+    await wait(2000);
+
+    console.log(
+      `[REMINDER] done timestamp=${new Date().toISOString()} appointmentNo=${appointment.appointmentNo}`,
+    );
+  } catch (error) {
+    console.error(`[REMINDER] error timestamp=${new Date().toISOString()} ${error.message}`);
+  }
+}
+
 function loadReminderListener() {
   if (listenerLoaded) {
     return;
@@ -10,15 +33,7 @@ function loadReminderListener() {
   listenerLoaded = true;
 
   appointmentEvents.on('appointment-booked', (appointment) => {
-    Promise.resolve()
-      .then(async () => {
-        console.log(`Reminder started for ${appointment.appointmentNo}`);
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        console.log(`Reminder done for ${appointment.appointmentNo}`);
-      })
-      .catch((error) => {
-        console.error(`Reminder failed: ${error.message}`);
-      });
+    void handleReminder(appointment);
   });
 }
 

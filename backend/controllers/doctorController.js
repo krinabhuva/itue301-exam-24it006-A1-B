@@ -1,5 +1,5 @@
 const Doctor = require('../models/Doctor');
-const doctorCache = require('../utils/cache');
+const doctorCache = require('../config/cache');
 const { createError } = require('../utils/errorHandler');
 
 const DOCTORS_CACHE_KEY = 'doctors:all';
