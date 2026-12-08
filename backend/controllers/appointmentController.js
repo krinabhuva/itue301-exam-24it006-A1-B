@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const appointmentEvents = require('../events/appointmentEvents');
+const { ACTIVE_APPOINTMENT_STATUSES } = require('../utils/appointmentStatuses');
 const { createError } = require('../utils/errorHandler');
 
 function makeAppointmentNo() {
@@ -9,17 +10,9 @@ function makeAppointmentNo() {
   return `MS-${Date.now()}-${randomPart}`;
 }
 
-function isDuplicateSlot(error) {
-  return error.code === 11000
-    && error.keyPattern
-    && error.keyPattern.doctor
-    && error.keyPattern.date
-    && error.keyPattern.timeSlot;
-}
-
 async function createAppointment(req, res, next) {
   try {
-    const { doctorId, date, timeSlot, appointmentType, notes } = req.body;
+    const { doctorId, date, timeSlot, visitType, notes } = req.body;
     const doctor = await Doctor.findById(doctorId);
 
     if (!doctor) {
@@ -31,17 +24,17 @@ async function createAppointment(req, res, next) {
     }
 
     const existingAppointment = await Appointment.exists({
-      doctor: doctor._id,
+      doctorId: doctor._id,
       date,
       timeSlot,
-      slotActive: true,
+      status: { $in: ACTIVE_APPOINTMENT_STATUSES },
     });
 
     if (existingAppointment) {
       throw createError(409, 'This appointment slot has already been booked.');
     }
 
-    const fee = appointmentType === 'video'
+    const fee = visitType === 'video'
       ? Math.round(doctor.consultationFee * 0.8)
       : doctor.consultationFee;
 
@@ -49,16 +42,16 @@ async function createAppointment(req, res, next) {
     try {
       appointment = await Appointment.create({
         appointmentNo: makeAppointmentNo(),
-        patient: req.user._id,
-        doctor: doctor._id,
+        patientId: req.user._id,
+        doctorId: doctor._id,
         date,
         timeSlot,
-        appointmentType,
+        visitType,
         fee,
         notes,
       });
     } catch (error) {
-      if (isDuplicateSlot(error)) {
+      if (error.code === 11000) {
         throw createError(409, 'This appointment slot has already been booked.');
       }
       throw error;
@@ -77,14 +70,18 @@ async function createAppointment(req, res, next) {
 
 async function getMyAppointments(req, res, next) {
   try {
-    const appointments = await Appointment.find({ patient: req.user._id })
+    const appointments = await Appointment.find({ patientId: req.user._id })
       .sort({ date: 1, timeSlot: 1 })
-      .populate('doctor', 'name specialization qualification consultationFee')
+      .populate('doctorId', 'name specialization qualification consultationFee')
       .lean();
 
     return res.status(200).json({
       success: true,
-      data: appointments,
+      data: appointments.map((appointment) => ({
+        ...appointment,
+        doctor: appointment.doctorId,
+        appointmentType: appointment.visitType === 'video' ? 'video' : 'normal',
+      })),
     });
   } catch (error) {
     return next(error);
@@ -99,7 +96,7 @@ async function cancelAppointment(req, res, next) {
       throw createError(404, 'Appointment not found.');
     }
 
-    if (appointment.patient.toString() !== req.user._id.toString()) {
+    if (appointment.patientId.toString() !== req.user._id.toString()) {
       throw createError(403, 'You can only cancel your own appointments.');
     }
 
@@ -109,7 +106,7 @@ async function cancelAppointment(req, res, next) {
 
     const cancelledAppointment = await Appointment.findOneAndUpdate(
       { _id: appointment._id, status: 'booked' },
-      { $set: { status: 'cancelled', slotActive: false } },
+      { $set: { status: 'cancelled' } },
       { new: true, runValidators: true },
     );
 
@@ -134,7 +131,7 @@ async function updateAppointmentStatus(req, res, next) {
       throw createError(404, 'Appointment not found.');
     }
 
-    const doctor = await Doctor.findById(appointment.doctor);
+    const doctor = await Doctor.findById(appointment.doctorId);
 
     if (!doctor || !doctor.user || doctor.user.toString() !== req.user._id.toString()) {
       throw createError(403, 'You can only update appointments assigned to you.');
@@ -155,7 +152,6 @@ async function updateAppointmentStatus(req, res, next) {
       {
         $set: {
           status: nextStatus,
-          ...(nextStatus === 'completed' ? { slotActive: false } : {}),
         },
       },
       { new: true, runValidators: true },

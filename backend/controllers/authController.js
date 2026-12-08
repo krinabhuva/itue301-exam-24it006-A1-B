@@ -41,6 +41,12 @@ async function register(req, res, next) {
       throw createError(400, 'Password must be at least 8 characters long.');
     }
 
+    if (phone !== undefined && phone !== '' && (
+      typeof phone !== 'string' || !/^\d{10}$/.test(phone.trim())
+    )) {
+      throw createError(400, 'Phone number must contain exactly 10 digits.');
+    }
+
     const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
 
     if (existingUser) {
@@ -52,7 +58,7 @@ async function register(req, res, next) {
       name,
       email,
       password: hashedPassword,
-      phone,
+      phone: phone?.trim() || undefined,
       role: 'patient',
     });
     const token = createToken(user);

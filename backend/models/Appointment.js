@@ -1,4 +1,8 @@
 const mongoose = require('mongoose');
+const {
+  ACTIVE_APPOINTMENT_STATUSES,
+  APPOINTMENT_STATUSES,
+} = require('../utils/appointmentStatuses');
 
 const allowedTimeSlots = [
   '09:00',
@@ -19,12 +23,12 @@ const appointmentSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
-    patient: {
+    patientId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
     },
-    doctor: {
+    doctorId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Doctor',
       required: true,
@@ -38,11 +42,10 @@ const appointmentSchema = new mongoose.Schema(
       enum: allowedTimeSlots,
       required: true,
     },
-    appointmentType: {
+    visitType: {
       type: String,
-      enum: ['normal', 'video'],
-      default: 'normal',
-      required: true,
+      enum: ['in-person', 'video'],
+      default: 'in-person',
     },
     fee: {
       type: Number,
@@ -57,13 +60,8 @@ const appointmentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['booked', 'checked-in', 'in-consultation', 'completed', 'cancelled'],
+      enum: APPOINTMENT_STATUSES,
       default: 'booked',
-      required: true,
-    },
-    slotActive: {
-      type: Boolean,
-      default: true,
       required: true,
     },
   },
@@ -73,14 +71,19 @@ const appointmentSchema = new mongoose.Schema(
 );
 
 appointmentSchema.index(
-  { doctor: 1, date: 1, timeSlot: 1 },
+  { doctorId: 1, date: 1, timeSlot: 1 },
+  { name: 'doctor_date_slot' },
+);
+appointmentSchema.index({ patientId: 1, date: -1 }, { name: 'patient_date' });
+appointmentSchema.index(
+  { doctorId: 1, date: 1, timeSlot: 1 },
   {
     unique: true,
-    partialFilterExpression: { slotActive: true },
+    partialFilterExpression: {
+      status: { $in: ACTIVE_APPOINTMENT_STATUSES },
+    },
     name: 'active_doctor_slot_unique',
   },
 );
-appointmentSchema.index({ patient: 1, date: -1 });
-appointmentSchema.index({ doctor: 1, date: 1 });
 
 module.exports = mongoose.model('Appointment', appointmentSchema);

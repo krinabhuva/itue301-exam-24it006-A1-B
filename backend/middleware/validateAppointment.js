@@ -14,7 +14,11 @@ const allowedTimeSlots = [
 
 function validateAppointment(req, res, next) {
   const doctorId = req.body.doctorId || req.body.doctor;
-  const { date, timeSlot, appointmentType = 'normal', notes } = req.body;
+  const { date, timeSlot, notes } = req.body;
+  const requestedVisitType = req.body.visitType ?? req.body.appointmentType;
+  const visitType = requestedVisitType === undefined || requestedVisitType === 'normal'
+    ? 'in-person'
+    : requestedVisitType;
 
   if (!doctorId || !mongoose.Types.ObjectId.isValid(doctorId)) {
     return next(createError(400, 'A valid doctorId is required.'));
@@ -34,8 +38,8 @@ function validateAppointment(req, res, next) {
     return next(createError(400, 'timeSlot is not an allowed appointment slot.'));
   }
 
-  if (!['normal', 'video'].includes(appointmentType)) {
-    return next(createError(400, 'appointmentType must be normal or video.'));
+  if (!['in-person', 'video'].includes(visitType)) {
+    return next(createError(400, 'visitType must be in-person or video.'));
   }
 
   if (notes !== undefined && (typeof notes !== 'string' || notes.length > 500)) {
@@ -44,7 +48,7 @@ function validateAppointment(req, res, next) {
 
   req.body.doctorId = doctorId;
   req.body.date = appointmentDate;
-  req.body.appointmentType = appointmentType;
+  req.body.visitType = visitType;
   return next();
 }
 
