@@ -1,5 +1,6 @@
 const cors = require('cors');
 const express = require('express');
+const mongoose = require('mongoose');
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 const connectDB = require('./config/db');
@@ -22,9 +23,14 @@ app.use(cors({
 app.use(express.json());
 
 app.get('/api/v1/health', (req, res) => {
-  res.status(200).json({
+  const databaseStatus = mongoose.connection.readyState === 1
+    ? 'Connected'
+    : 'Disconnected';
+
+  return res.status(200).json({
     success: true,
-    message: 'MediSlot API is healthy',
+    message: 'MediSlot API is running',
+    database: databaseStatus,
   });
 });
 

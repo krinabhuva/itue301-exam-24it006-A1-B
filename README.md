@@ -232,7 +232,15 @@ The JWT expires after one hour. Registration always creates a patient, regardles
 
 Booking accepts `doctorId`, `date` (`YYYY-MM-DD`), `timeSlot`, and `visitType` (`in-person` or `video`). Allowed slots are `09:00`, `09:30`, `10:00`, `10:30`, `11:00`, `11:30`, `12:00`, and `12:30`. Fees are calculated on the server: in-person uses the consultation fee; video uses `Math.round(consultationFee * 0.8)`. An unavailable doctor or occupied active slot returns `409 Conflict`.
 
-Cancellation is owner-only and only applies to `booked` appointments. Status updates must progress `booked` → `checked-in` → `in-consultation` → `completed`; skipped or backward transitions are rejected. Password hashes and stack traces are not returned in API responses. The health endpoint is an operational check and is separate from the eight feature endpoints listed above.
+Cancellation is owner-only and only applies to `booked` appointments. Status updates must progress `booked` → `checked-in` → `in-consultation` → `completed`; skipped or backward transitions are rejected. Password hashes and stack traces are not returned in API responses. The health endpoint is an operational check and is separate from the eight feature endpoints listed above. It returns `status`, `message`, and database connection status (including Mongoose's `readyState`), for example:
+
+```json
+{
+  "success": true,
+  "message": "MediSlot API is running",
+  "database": "Connected"
+}
+```
 
 ## Richardson Maturity Model
 

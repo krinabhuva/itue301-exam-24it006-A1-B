@@ -12,7 +12,7 @@ async function handleReminder(appointment) {
   try {
     const appointmentDate = new Date(appointment.date).toISOString().slice(0, 10);
     console.log(
-      `[REMINDER] start timestamp=${new Date().toISOString()} appointmentNo=${appointment.appointmentNo} doctorName=${appointment.doctorName} date=${appointmentDate} timeSlot=${appointment.timeSlot}`,
+      `[REMINDER] started timestamp=${new Date().toISOString()} appointmentNo=${appointment.appointmentNo} doctorName=${appointment.doctorName} date=${appointmentDate} timeSlot=${appointment.timeSlot}`,
     );
 
     await wait(2000);

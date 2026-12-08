@@ -6,9 +6,8 @@ const DOCTORS_CACHE_KEY = 'doctors:all';
 
 async function getDoctors(req, res, next) {
   try {
-    const cachedDoctors = doctorCache.get(DOCTORS_CACHE_KEY);
-
-    if (cachedDoctors) {
+    if (doctorCache.has(DOCTORS_CACHE_KEY)) {
+      const cachedDoctors = doctorCache.get(DOCTORS_CACHE_KEY);
       res.set('X-Cache', 'HIT');
       return res.status(200).json({ success: true, data: cachedDoctors });
     }
