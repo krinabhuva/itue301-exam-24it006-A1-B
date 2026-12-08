@@ -24,7 +24,10 @@ function safeUser(user) {
 
 async function register(req, res, next) {
   try {
-    const { name, email, password, phone } = req.body;
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+    const { name, email, password, phone } = body;
 
     if (
       typeof name !== 'string'
@@ -78,7 +81,10 @@ async function register(req, res, next) {
 
 async function login(req, res, next) {
   try {
-    const { email, password } = req.body;
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+    const { email, password } = body;
 
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       throw createError(400, 'Email and password are required.');

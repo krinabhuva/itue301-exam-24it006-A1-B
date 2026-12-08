@@ -13,6 +13,10 @@ const allowedTimeSlots = [
 ];
 
 function validateAppointment(req, res, next) {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return next(createError(400, 'Request body must be a JSON object.'));
+  }
+
   const doctorId = req.body.doctorId || req.body.doctor;
   const { date, timeSlot, notes } = req.body;
   const requestedVisitType = req.body.visitType ?? req.body.appointmentType;

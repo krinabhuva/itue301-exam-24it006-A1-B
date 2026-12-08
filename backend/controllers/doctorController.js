@@ -28,7 +28,12 @@ async function getDoctors(req, res, next) {
 
 async function updateAvailability(req, res, next) {
   try {
-    if (typeof req.body.isAvailable !== 'boolean') {
+    if (
+      !req.body
+      || typeof req.body !== 'object'
+      || Array.isArray(req.body)
+      || typeof req.body.isAvailable !== 'boolean'
+    ) {
       throw createError(400, 'isAvailable must be true or false.');
     }
 

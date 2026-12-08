@@ -6,8 +6,14 @@ const { ACTIVE_APPOINTMENT_STATUSES } = require('../utils/appointmentStatuses');
 const { createError } = require('../utils/errorHandler');
 
 function makeAppointmentNo() {
-  const randomPart = crypto.randomBytes(4).toString('hex').toUpperCase();
+  const randomPart = crypto.randomBytes(8).toString('hex').toUpperCase();
   return `MS-${Date.now()}-${randomPart}`;
+}
+
+function isDuplicateKeyFor(error, fieldName) {
+  return error.code === 11000
+    && error.keyPattern
+    && error.keyPattern[fieldName] === 1;
 }
 
 async function createAppointment(req, res, next) {
@@ -39,22 +45,36 @@ async function createAppointment(req, res, next) {
       : doctor.consultationFee;
 
     let appointment;
-    try {
-      appointment = await Appointment.create({
-        appointmentNo: makeAppointmentNo(),
-        patientId: req.user._id,
-        doctorId: doctor._id,
-        date,
-        timeSlot,
-        visitType,
-        fee,
-        notes,
-      });
-    } catch (error) {
-      if (error.code === 11000) {
-        throw createError(409, 'This appointment slot has already been booked.');
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        appointment = await Appointment.create({
+          appointmentNo: makeAppointmentNo(),
+          patientId: req.user._id,
+          doctorId: doctor._id,
+          date,
+          timeSlot,
+          visitType,
+          fee,
+          notes,
+        });
+        break;
+      } catch (error) {
+        if (isDuplicateKeyFor(error, 'appointmentNo')) {
+          if (attempt < 2) {
+            continue;
+          }
+          throw createError(500, 'An appointment number could not be generated. Please try again.');
+        }
+
+        if (error.code === 11000) {
+          const message = isDuplicateKeyFor(error, 'doctorId')
+            ? 'This appointment slot has already been booked.'
+            : 'An appointment conflicts with an existing record.';
+          throw createError(409, message);
+        }
+
+        throw error;
       }
-      throw error;
     }
 
     appointmentEvents.emit('appointment-booked', appointment);
@@ -125,6 +145,10 @@ async function cancelAppointment(req, res, next) {
 
 async function updateAppointmentStatus(req, res, next) {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      throw createError(400, 'Request body must be a JSON object.');
+    }
+
     const appointment = await Appointment.findById(req.params.id);
 
     if (!appointment) {
