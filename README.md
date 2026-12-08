@@ -68,6 +68,17 @@ The sample patient and doctor credentials are printed by the seed script in the 
 
 Verified against the local API: consecutive doctor-list requests returned `MISS`, then `HIT`. After an availability update, the next request returned `MISS` and the following request returned `HIT`.
 
+## DoctorPanel lazy-loading performance
+
+Measured with `npm run build` using Vite 8.4.1. The eager baseline temporarily imported `DoctorPanel` directly; the final build uses `React.lazy` and `Suspense`.
+
+| Build | Main JavaScript | Main JavaScript gzip | DoctorPanel chunk |
+| --- | ---: | ---: | ---: |
+| Eager baseline | 344.50 kB | 110.44 kB | Included in main bundle |
+| Lazy-loaded | 342.80 kB | 110.41 kB | 3.75 kB (1.34 kB gzip) |
+
+The main bundle decreased by 1.70 kB raw and 0.03 kB gzip. A browser request capture while visiting authenticated `/book` and `/my-appointments` pages on `http://localhost:5173` observed no request containing `DoctorPanel`.
+
 Start the Vite development server in another terminal:
 
 ```bash

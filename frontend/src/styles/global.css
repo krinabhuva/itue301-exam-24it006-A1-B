@@ -1507,6 +1507,62 @@ select:focus-visible {
   font-size: 35px;
 }
 
+.availability-card {
+  margin-bottom: 18px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  border: 1px solid #e5ecef;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--soft-shadow);
+}
+
+.availability-copy h2 {
+  margin: 8px 0;
+  color: var(--navy);
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+}
+
+.availability-copy > p {
+  margin: 0;
+  color: #8192a0;
+  font-size: 12px;
+}
+
+.availability-copy .availability-feedback {
+  margin-top: 9px;
+  color: #20867e;
+}
+
+.availability-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.availability-badge {
+  padding: 8px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.availability-badge.available {
+  color: #167e70;
+  background: #e8f7f1;
+}
+
+.availability-badge.unavailable {
+  color: #935e35;
+  background: #fff3e8;
+}
+
 .doctor-placeholder-card {
   position: relative;
   min-height: 260px;

@@ -1,5 +1,7 @@
 const cors = require('cors');
 const express = require('express');
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 const connectDB = require('./config/db');
 const User = require('./models/User');
 const Doctor = require('./models/Doctor');
@@ -14,7 +16,9 @@ const loadReminderListener = require('./listeners/reminderListener');
 const app = express();
 
 app.use(requestLogger);
-app.use(cors());
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+}));
 app.use(express.json());
 
 app.get('/api/v1/health', (req, res) => {
