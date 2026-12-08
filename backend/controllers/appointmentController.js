@@ -49,7 +49,7 @@ async function createAppointment(req, res, next) {
       try {
         appointment = await Appointment.create({
           appointmentNo: makeAppointmentNo(),
-          patientId: req.user._id,
+          patientId: req.user.id,
           doctorId: doctor._id,
           date,
           timeSlot,
@@ -90,7 +90,7 @@ async function createAppointment(req, res, next) {
 
 async function getMyAppointments(req, res, next) {
   try {
-    const appointments = await Appointment.find({ patientId: req.user._id })
+    const appointments = await Appointment.find({ patientId: req.user.id })
       .sort({ date: 1, timeSlot: 1 })
       .populate('doctorId', 'name specialization qualification consultationFee')
       .lean();
@@ -116,7 +116,7 @@ async function cancelAppointment(req, res, next) {
       throw createError(404, 'Appointment not found.');
     }
 
-    if (appointment.patientId.toString() !== req.user._id.toString()) {
+    if (appointment.patientId.toString() !== req.user.id) {
       throw createError(403, 'You can only cancel your own appointments.');
     }
 
@@ -157,7 +157,7 @@ async function updateAppointmentStatus(req, res, next) {
 
     const doctor = await Doctor.findById(appointment.doctorId);
 
-    if (!doctor || !doctor.user || doctor.user.toString() !== req.user._id.toString()) {
+    if (!doctor || !doctor.user || doctor.user.toString() !== req.user.id) {
       throw createError(403, 'You can only update appointments assigned to you.');
     }
 

@@ -13,9 +13,9 @@ const loadReminderListener = require('./listeners/reminderListener');
 
 const app = express();
 
+app.use(requestLogger);
 app.use(cors());
 app.use(express.json());
-app.use(requestLogger);
 
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({

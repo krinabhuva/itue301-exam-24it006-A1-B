@@ -5,7 +5,7 @@ function createError(statusCode, message) {
 }
 
 function notFoundHandler(req, res, next) {
-  return next(createError(404, `Route not found: ${req.method} ${req.originalUrl}`));
+  return next(createError(404, 'Route not found.'));
 }
 
 function errorHandler(error, req, res, next) {
@@ -21,9 +21,16 @@ function errorHandler(error, req, res, next) {
   }
 
   if (error.name === 'ValidationError') {
+    const errors = Object.values(error.errors || {}).map((validationError) => (
+      validationError.path === 'password'
+        ? 'Password does not meet the requirements.'
+        : validationError.message
+    ));
+
     return res.status(400).json({
       success: false,
       message: 'Request validation failed.',
+      errors,
     });
   }
 

@@ -43,7 +43,7 @@ async function updateAvailability(req, res, next) {
       throw createError(404, 'Doctor not found.');
     }
 
-    if (!doctor.user || doctor.user.toString() !== req.user._id.toString()) {
+    if (!doctor.user || doctor.user.toString() !== req.user.id) {
       throw createError(403, 'You can only update your own availability.');
     }
 

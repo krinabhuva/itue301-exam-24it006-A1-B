@@ -17,7 +17,7 @@ function validateAppointment(req, res, next) {
     return next(createError(400, 'Request body must be a JSON object.'));
   }
 
-  const doctorId = req.body.doctorId || req.body.doctor;
+  const doctorId = req.body.doctorId ?? req.body.doctor;
   const { date, timeSlot, notes } = req.body;
   const requestedVisitType = req.body.visitType ?? req.body.appointmentType;
   const visitType = requestedVisitType === undefined || requestedVisitType === 'normal'
@@ -32,9 +32,15 @@ function validateAppointment(req, res, next) {
     return next(createError(400, 'date must use the YYYY-MM-DD format.'));
   }
 
-  const appointmentDate = new Date(`${date}T00:00:00.000Z`);
+  const [year, month, day] = date.split('-').map(Number);
+  const appointmentDate = new Date(Date.UTC(year, month - 1, day));
 
-  if (Number.isNaN(appointmentDate.getTime()) || appointmentDate.toISOString().slice(0, 10) !== date) {
+  if (
+    Number.isNaN(appointmentDate.getTime())
+    || appointmentDate.getUTCFullYear() !== year
+    || appointmentDate.getUTCMonth() !== month - 1
+    || appointmentDate.getUTCDate() !== day
+  ) {
     return next(createError(400, 'date is not a valid calendar date.'));
   }
 
